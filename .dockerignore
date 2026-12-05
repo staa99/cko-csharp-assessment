@@ -1,0 +1,9 @@
+**/bin/
+**/obj/
+**/TestResults/
+**/.DS_Store
+**/*.user
+.git/
+.idea/
+.remember/
+test/
