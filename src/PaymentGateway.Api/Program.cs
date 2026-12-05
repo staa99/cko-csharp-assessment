@@ -1,29 +1,53 @@
-using PaymentGateway.Api.Services;
+using System.Text.Json.Serialization;
 
-var builder = WebApplication.CreateBuilder(args);
+using FluentValidation;
 
-// Add services to the container.
+using Microsoft.Extensions.Options;
 
-builder.Services.AddControllers();
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
+using PaymentGateway.Api.Application;
+using PaymentGateway.Api.Http.Contracts;
+using PaymentGateway.Api.Http.Validation;
+using PaymentGateway.Api.Infrastructure.Bank;
+using PaymentGateway.Api.Infrastructure.Persistence;
+
+WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+
+builder.Services
+    .AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+        options.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+    });
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-builder.Services.AddSingleton<PaymentsRepository>();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddSingleton<IValidator<PostPaymentRequest>, PostPaymentRequestValidator>();
+builder.Services.AddSingleton<IPaymentsRepository, InMemoryPaymentsRepository>();
+builder.Services.AddScoped<PaymentProcessor>();
 
-var app = builder.Build();
+builder.Services.AddOptions<BankOptions>()
+    .Bind(builder.Configuration.GetSection(BankOptions.SectionName))
+    .ValidateDataAnnotations()
+    .ValidateOnStart();
+builder.Services.AddHttpClient<IAcquiringBank, AcquiringBankClient>((services, client) =>
+{
+    BankOptions options = services.GetRequiredService<IOptions<BankOptions>>().Value;
+    client.BaseAddress = options.BaseAddress;
+    client.Timeout = options.Timeout;
+});
 
-// Configure the HTTP request pipeline.
+WebApplication app = builder.Build();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
-
-app.UseAuthorization();
-
 app.MapControllers();
 
 app.Run();
+
+public partial class Program;

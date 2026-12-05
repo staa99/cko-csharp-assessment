@@ -1,4 +1,5 @@
 using PaymentGateway.Api.Domain;
+using PaymentGateway.Api.Http.Contracts;
 
 namespace PaymentGateway.Api.Tests;
 
@@ -54,6 +55,21 @@ internal static class TestData
     public static PendingPayment PendingPayment(CardPayment? card = null)
     {
         return Domain.PendingPayment.Create(Guid.NewGuid(), card ?? CardPayment());
+    }
+
+    public static PostPaymentRequest PostPaymentRequest()
+    {
+        CardExpiry expiry = FutureExpiry();
+        Money amount = Money();
+        return new PostPaymentRequest
+        {
+            CardNumber = CardNumber().Reveal(),
+            ExpiryMonth = expiry.Month,
+            ExpiryYear = expiry.Year,
+            Currency = amount.Currency.Code,
+            Amount = amount.MinorUnits,
+            Cvv = Cvv().Reveal()
+        };
     }
 
     public static AuthorizationCode AuthorizationCode()
