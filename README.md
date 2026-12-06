@@ -45,7 +45,6 @@ stateDiagram-v2
 ## Contract notes and assumptions
 
 - The spec allows only `Authorized` and `Declined`, but a stored payment can also be Pending or Unknown. GET returns those with `503` instead of misreporting them. In production I would add the statuses to the contract and return `200`.
-- `422` for Rejected and `201` without a `Location` header match Checkout.com's `POST /payments`.
 - A `400` from the bank is treated as Declined: the bank refused the request without processing it.
 - Amount is an integer in minor units and must be greater than zero. Currencies are GBP, USD and EUR. A card is valid through the end of its expiry month (UTC). Card numbers are 14–19 digits, with no Luhn check.
 - Storage is in memory, as the spec allows.
