@@ -22,5 +22,6 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       AcquiringBank__BaseAddress: http://bank_simulator:8080/
       Logging__Console__FormatterName: json
+      Logging__Console__FormatterOptions__TimestampFormat: "yyyy-MM-dd'T'HH:mm:ss.fff'Z'"
     depends_on:
       - bank_simulator

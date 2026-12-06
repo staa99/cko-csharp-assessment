@@ -1,6 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 
+using PaymentGateway.Api.Http.Contracts;
+
 namespace PaymentGateway.Api.Http.Validation;
 
 [AttributeUsage(AttributeTargets.Method)]
@@ -16,9 +18,10 @@ internal sealed class RejectMalformedPaymentAttribute : ActionFilterAttribute
     {
         if (!context.ModelState.IsValid)
         {
+            RejectedPaymentResponse response = context.ModelState.ToRejectedResponse();
             context.HttpContext.RequestServices.GetRequiredService<ILogger<RejectMalformedPaymentAttribute>>()
-                .LogInformation("Payment rejected: malformed body at {Paths}", context.ModelState.Keys);
-            context.Result = new UnprocessableEntityObjectResult(context.ModelState.ToRejectedResponse());
+                .LogInformation("Payment rejected as malformed: {Error}", response.Errors);
+            context.Result = new UnprocessableEntityObjectResult(response);
         }
     }
 }
