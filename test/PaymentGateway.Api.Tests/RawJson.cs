@@ -2,7 +2,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
-namespace PaymentGateway.Api.Tests.Integration;
+namespace PaymentGateway.Api.Tests;
 
 internal static class RawJson
 {
@@ -15,8 +15,13 @@ internal static class RawJson
 
     public static async Task AssertBodyAsync(HttpResponseMessage response, string expected)
     {
+        AssertEqual(expected, await response.Content.ReadAsStringAsync());
+    }
+
+    public static void AssertEqual(string expected, string? actual)
+    {
         JsonNode? expectedNode = JsonNode.Parse(expected);
-        JsonNode? actualNode = JsonNode.Parse(await response.Content.ReadAsStringAsync());
+        JsonNode? actualNode = actual is null ? null : JsonNode.Parse(actual);
         if (!JsonNode.DeepEquals(expectedNode, actualNode))
         {
             Assert.Fail($"Expected body:\n{expectedNode?.ToJsonString(Indented)}\nActual body:\n{actualNode?.ToJsonString(Indented)}");

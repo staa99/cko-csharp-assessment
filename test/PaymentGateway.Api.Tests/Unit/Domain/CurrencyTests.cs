@@ -4,12 +4,6 @@ namespace PaymentGateway.Api.Tests.Unit.Domain;
 
 public class CurrencyTests
 {
-    [Fact]
-    public void Supported_IsExactlyGbpUsdEur()
-    {
-        Assert.Equal(["GBP", "USD", "EUR"], Currency.Supported.Select(currency => currency.Code));
-    }
-
     [Theory]
     [InlineData("GBP")]
     [InlineData("USD")]

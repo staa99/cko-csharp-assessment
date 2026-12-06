@@ -55,28 +55,28 @@ public class PostPaymentRequestValidatorTests
             .Only();
     }
 
+    [Fact]
+    public void Expiry_AcceptsTheCurrentMonth()
+    {
+        PostPaymentRequestValidator validator = new(FixedTimeProvider.On(2026, 6, 15));
+        PostPaymentRequest request = TestData.PostPaymentRequest() with { ExpiryMonth = 6, ExpiryYear = 2026 };
+
+        validator.TestValidate(request).ShouldNotHaveAnyValidationErrors();
+    }
+
     [Theory]
-    [InlineData(6, 2026, true)]
-    [InlineData(5, 2026, false)]
-    [InlineData(6, 26, false)]
-    [InlineData(6, 0, false)]
-    public void Expiry_MustBeTheCurrentMonthOrLater(int month, int year, bool valid)
+    [InlineData(5, 2026)]
+    [InlineData(6, 26)]
+    [InlineData(6, 0)]
+    public void Expiry_InThePast_IsRejected(int month, int year)
     {
         PostPaymentRequestValidator validator = new(FixedTimeProvider.On(2026, 6, 15));
         PostPaymentRequest request = TestData.PostPaymentRequest() with { ExpiryMonth = month, ExpiryYear = year };
 
-        TestValidationResult<PostPaymentRequest> result = validator.TestValidate(request);
-
-        if (valid)
-        {
-            result.ShouldNotHaveAnyValidationErrors();
-        }
-        else
-        {
-            result.ShouldHaveValidationErrorFor(r => r.ExpiryYear)
-                .WithErrorMessage("Card expiry must be in the future.")
-                .Only();
-        }
+        validator.TestValidate(request)
+            .ShouldHaveValidationErrorFor(r => r.ExpiryYear)
+            .WithErrorMessage("Card expiry must be in the future.")
+            .Only();
     }
 
     [Fact]
@@ -90,25 +90,15 @@ public class PostPaymentRequestValidatorTests
             .Only();
     }
 
-    [Theory]
-    [InlineData(1, true)]
-    [InlineData(0, false)]
-    public void Amount_MustBeGreaterThanZero(long amount, bool valid)
+    [Fact]
+    public void AZeroAmount_IsRejected()
     {
-        PostPaymentRequest request = TestData.PostPaymentRequest() with { Amount = amount };
+        PostPaymentRequest request = TestData.PostPaymentRequest() with { Amount = 0 };
 
-        TestValidationResult<PostPaymentRequest> result = _validator.TestValidate(request);
-
-        if (valid)
-        {
-            result.ShouldNotHaveAnyValidationErrors();
-        }
-        else
-        {
-            result.ShouldHaveValidationErrorFor(r => r.Amount)
-                .WithErrorMessage("Amount must be greater than 0.")
-                .Only();
-        }
+        _validator.TestValidate(request)
+            .ShouldHaveValidationErrorFor(r => r.Amount)
+            .WithErrorMessage("Amount must be greater than 0.")
+            .Only();
     }
 
     [Fact]

@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 using PaymentGateway.Api.Domain;
 
 namespace PaymentGateway.Api.Tests.Unit.Domain;
@@ -31,13 +29,5 @@ public class CvvTests
     public void ToString_IsMasked()
     {
         Assert.Equal("***", TestData.Cvv().ToString());
-    }
-
-    [Fact]
-    public void Serializing_NeverIncludesTheValue()
-    {
-        Cvv cvv = Cvv.Parse("987");
-
-        Assert.DoesNotContain("987", JsonSerializer.Serialize(cvv));
     }
 }

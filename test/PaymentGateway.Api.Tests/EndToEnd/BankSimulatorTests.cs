@@ -1,8 +1,6 @@
 using System.Net;
 using System.Text.Json.Nodes;
 
-using PaymentGateway.Api.Tests.Integration;
-
 namespace PaymentGateway.Api.Tests.EndToEnd;
 
 [Trait("Category", "E2E")]

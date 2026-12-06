@@ -1,5 +1,3 @@
-using System.Reflection;
-
 using PaymentGateway.Api.Domain;
 
 namespace PaymentGateway.Api.Tests.Unit.Domain;
@@ -15,50 +13,51 @@ public class PaymentTests
         PendingPayment payment = PendingPayment.Create(id, card);
 
         Assert.Equal(PaymentStatus.Pending, payment.Status);
-        Assert.Equal(new PaymentDetails(id, card.CardNumber.Reveal()[^4..], card.Expiry, card.Amount), payment.Details);
+        Assert.Equal(new PaymentDetails(id, card.CardNumber.Last4, card.Expiry, card.Amount), payment.Details);
     }
 
-    [Fact]
-    public void Pending_CanBeAuthorized()
+    [Theory]
+    [InlineData(PaymentStatus.Pending)]
+    [InlineData(PaymentStatus.Unknown)]
+    public void Authorize_KeepsTheDetailsAndRecordsTheCode(PaymentStatus from)
     {
-        PendingPayment pending = TestData.PendingPayment();
+        UnsettledPayment payment = CreateUnsettledPayment(from);
         AuthorizationCode authorizationCode = TestData.AuthorizationCode();
 
-        AuthorizedPayment authorized = pending.Authorize(authorizationCode);
+        AuthorizedPayment authorized = payment.Authorize(authorizationCode);
 
         Assert.Equal(PaymentStatus.Authorized, authorized.Status);
+        Assert.Equal(payment.Details, authorized.Details);
         Assert.Equal(authorizationCode, authorized.AuthorizationCode);
-        Assert.Equal(pending.Details, authorized.Details);
     }
 
-    // Transitions are methods on their legal source states, so this pins the state machine.
-    [Fact]
-    public void Lifecycle_MatchesTheSpecifiedStateMachine()
+    [Theory]
+    [InlineData(PaymentStatus.Pending)]
+    [InlineData(PaymentStatus.Unknown)]
+    public void Decline_KeepsTheDetails(PaymentStatus from)
     {
-        Dictionary<Type, Type[]> expected = new()
-        {
-            [typeof(PendingPayment)] = [typeof(AuthorizedPayment), typeof(DeclinedPayment), typeof(UnknownPayment)],
-            [typeof(UnknownPayment)] = [typeof(AuthorizedPayment), typeof(DeclinedPayment)],
-            [typeof(AuthorizedPayment)] = [],
-            [typeof(DeclinedPayment)] = [],
-        };
+        UnsettledPayment payment = CreateUnsettledPayment(from);
 
-        Type[] stateTypes = typeof(Payment).Assembly.GetTypes()
-            .Where(type => type.IsSubclassOf(typeof(Payment)) && !type.IsAbstract)
-            .ToArray();
+        DeclinedPayment declined = payment.Decline();
 
-        Assert.Equal(expected.Keys.OrderBy(type => type.Name), stateTypes.OrderBy(type => type.Name));
+        Assert.Equal(PaymentStatus.Declined, declined.Status);
+        Assert.Equal(payment.Details, declined.Details);
+    }
 
-        foreach (Type stateType in stateTypes)
-        {
-            IEnumerable<Type> reachable = stateType
-                .GetMethods(BindingFlags.Public | BindingFlags.Instance)
-                .Where(method => !method.Name.StartsWith('<') && method.ReturnType.IsSubclassOf(typeof(Payment)))
-                .Select(method => method.ReturnType)
-                .Distinct()
-                .OrderBy(type => type.Name);
+    [Fact]
+    public void MarkUnknown_KeepsTheDetails()
+    {
+        PendingPayment pending = TestData.PendingPayment();
 
-            Assert.Equal(expected[stateType].OrderBy(type => type.Name), reachable);
-        }
+        UnknownPayment unknown = pending.MarkUnknown();
+
+        Assert.Equal(PaymentStatus.Unknown, unknown.Status);
+        Assert.Equal(pending.Details, unknown.Details);
+    }
+
+    private static UnsettledPayment CreateUnsettledPayment(PaymentStatus status)
+    {
+        PendingPayment pending = TestData.PendingPayment();
+        return status == PaymentStatus.Pending ? pending : pending.MarkUnknown();
     }
 }

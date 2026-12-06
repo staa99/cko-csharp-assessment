@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -15,18 +14,25 @@ public class AcquiringBankClientTests
     public async Task SendsThePaymentInTheBanksFormat()
     {
         StubHttpMessageHandler bank = StubHttpMessageHandler.Returning(HttpStatusCode.OK, """{"authorized":false,"authorization_code":""}""");
-        CardPayment card = TestData.CardPayment(expiry: CardExpiry.Create(4, DateTime.UtcNow.Year + 1));
+        CardPayment card = new(
+            CardNumber.Parse("2222405343248877"),
+            CardExpiry.Create(4, 2030),
+            new Money(100, Currency.GBP),
+            Cvv.Parse("123"));
 
         await CreateClient(bank).AuthorizeAsync(card, CancellationToken.None);
 
         Assert.Equal(HttpMethod.Post, bank.LastRequest?.Method);
         Assert.Equal(new Uri("http://bank.test/payments"), bank.LastRequest?.RequestUri);
-        JsonElement body = JsonDocument.Parse(bank.LastRequestBody!).RootElement;
-        Assert.Equal(card.CardNumber.Reveal(), body.GetProperty("card_number").GetString());
-        Assert.Equal($"04/{card.Expiry.Year}", body.GetProperty("expiry_date").GetString());
-        Assert.Equal(card.Amount.Currency.Code, body.GetProperty("currency").GetString());
-        Assert.Equal(card.Amount.MinorUnits, body.GetProperty("amount").GetInt64());
-        Assert.Equal(card.Cvv.Reveal(), body.GetProperty("cvv").GetString());
+        RawJson.AssertEqual("""
+            {
+              "card_number": "2222405343248877",
+              "expiry_date": "04/2030",
+              "currency": "GBP",
+              "amount": 100,
+              "cvv": "123"
+            }
+            """, bank.LastRequestBody);
     }
 
     [Fact]

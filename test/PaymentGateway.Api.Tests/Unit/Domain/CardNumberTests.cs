@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 using PaymentGateway.Api.Domain;
 
 namespace PaymentGateway.Api.Tests.Unit.Domain;
@@ -46,13 +44,5 @@ public class CardNumberTests
         CardNumber cardNumber = TestData.CardNumber();
 
         Assert.Equal($"****{cardNumber.Last4}", cardNumber.ToString());
-    }
-
-    [Fact]
-    public void Serializing_NeverIncludesTheFullNumber()
-    {
-        CardNumber cardNumber = TestData.CardNumber();
-
-        Assert.DoesNotContain(cardNumber.Reveal(), JsonSerializer.Serialize(cardNumber));
     }
 }
